@@ -24,10 +24,9 @@ defmodule Bonfire.RSS.MixProject do
       start_permanent: Mix.env() == :prod,
       aliases: aliases(),
       deps:
-        Mess.deps([
+        Mess.deps([path: "deps.path", git: "deps.git", hex: "deps.hex"], [
           # {:mox, "~> 1.2", only: [:test]},
-          {:phoenix_live_reload, "~> 1.2", only: :dev},
-          {:floki, ">= 0.0.0", only: [:dev, :test]}
+          {:phoenix_live_reload, "~> 1.2", only: :dev}
         ])
     ]
   end
