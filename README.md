@@ -17,7 +17,7 @@ bonfire_youtube = "./optional_extensions/bonfire_youtube"
 bonfire_x = "./optional_extensions/bonfire_x"
 ```
 
-The core supplies authentication, session state, HTTP transport, persistence and the UI. Each optional provider owns its OAuth parameters and remote API calls. YouTube supplies channel conversion and optional Data API statistics. Direct public Atom subscriptions and existing entries remain available without the YouTube app. X needs no YouTube dependency. Each package runs its own mix test.
+The core supplies authentication, session state, HTTP transport, persistence and the UI. Each optional provider owns its OAuth parameters and remote API calls. YouTube supplies channel conversion and optional Data API statistics. Direct public Atom subscriptions and existing entries remain available without the YouTube app. X needs no YouTube dependency. Each package runs its own mix test. For the standalone preview put the unpacked projects next to bonfire_rss. The preview discovers sibling packages on startup.
 
 ## Optional connected views
 
@@ -35,6 +35,10 @@ Keep X disabled until the intended use and display comply with the developer agr
 Paste https://loops.video/@loops or another public loops.video profile. The Loops provider loads the latest public page, skips sensitive clips, and shows available thumbnails, likes and comments. Loops and Vimeo are separate provider modules inside the RSS extension.
 
 PeerTube accepts /c/name and /feeds/videos.xml URLs. For Vimeo set BONFIRE_RSS_VIMEO_TOKEN to an unauthenticated public-only app token. Paste https://vimeo.com/channels/staffpicks or a numeric user profile like https://vimeo.com/user12345. Only public videos among the latest 25 are imported. No Vimeo account sync.
+
+## Single-user local preview
+
+Use a dedicated disposable PostgreSQL database. Set RSS_PREVIEW_DATABASE_URL to its Ecto URL and BONFIRE_COMMON_PATH to a local bonfire_common checkout. Run `elixir preview/server.exs` from the extension directory. The preview runs migrations and workers, uses one shared demo identity and binds to loopback only. Do not proxy or expose it. Visit http://127.0.0.1:4100/setup/admin and register http://127.0.0.1:4100/bonfire_rss/accounts/youtube/callback as a Google Web client redirect. Load the JSON locally. Restarting clears in-process credentials but keeps subscriptions. The preview setup routes are excluded from the Bonfire router.
 
 ## Local installation
 
