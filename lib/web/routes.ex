@@ -3,43 +3,22 @@ defmodule Bonfire.RSS.Web.Routes do
 
   defmacro __using__(_) do
     quote do
-      # pages anyone can view
-      scope "/bonfire_rss/" do
-        pipe_through(:browser)
-
-        live("/", Bonfire.RSS.Web.HomeLive)
-        live("/about", Bonfire.RSS.Web.AboutLive)
-      end
-
-      scope "/bonfire_rss/" do
-        pipe_through(:basic_json)
-
-        get "/webhook", Bonfire.RSS.PubSubHubbub.WebhookController, :callback
-        post "/webhook", Bonfire.RSS.PubSubHubbub.WebhookController, :posted
-      end
-
-      # pages only guests can view
-      scope "/bonfire_rss/", Bonfire.RSS.Web do
-        pipe_through(:browser)
-        pipe_through(:guest_only)
-      end
-
-      # pages you need an account to view
-      scope "/bonfire_rss/", Bonfire.RSS.Web do
-        pipe_through(:browser)
-        pipe_through(:account_required)
-      end
-
-      # pages you need to view as a user
-      scope "/bonfire_rss/", Bonfire.RSS.Web do
+      scope "/bonfire_rss" do
         pipe_through(:browser)
         pipe_through(:user_required)
+        live("/", Bonfire.RSS.Web.HomeLive)
+        get("/connect", Bonfire.RSS.Web.AccountsController, :index)
+        post("/youtube/import", Bonfire.RSS.Web.AccountsController, :import_channels)
+        post("/accounts/:service", Bonfire.RSS.Web.AccountsController, :connect)
+        get("/accounts/:service/callback", Bonfire.RSS.Web.AccountsController, :callback)
       end
 
-      # pages only admins can view
-      scope "/bonfire_rss/admin", Bonfire.RSS.Web do
-        pipe_through(:browser)
-        pipe_through(:admin_required)
+      if Application.compile_env(:bonfire_rss, :legacy_websub, false) do
+        scope "/bonfire_rss/" do
+          pipe_through(:basic_json)
+          get("/webhook", Bonfire.RSS.PubSubHubbub.WebhookController, :callback)
+          post("/webhook", Bonfire.RSS.PubSubHubbub.WebhookController, :posted)
+        end
       end
     end
   end

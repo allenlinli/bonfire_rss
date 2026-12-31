@@ -1,0 +1,28 @@
+<article class={"rr-card", "rr-read": @entry.seen, "rr-text": is_nil(@entry.metadata["thumb"])} id={"rss-entry-#{@entry.id}"}>
+  <a class="rr-link" href={@entry.url} target="_blank" rel="noopener noreferrer nofollow"
+    phx-click={if @interactive, do: "open"} phx-value-id={@entry.id}>
+    <div :if={@entry.metadata["thumb"]} class="rr-thumb">
+      <img alt="" src={@entry.metadata["thumb"]} loading="lazy" referrerpolicy="no-referrer" />
+      <span>{icon(:play)}</span>
+      <b :if={String.contains?(@entry.url,"/shorts/")}>{icon(:shorts)} Shorts</b>
+    </div>
+    <div class="rr-body">
+      <div class="rr-by">{icon(Metadata.video_icon(@entry))}<b>{@entry.source}</b>
+        <time datetime={DateTime.to_iso8601(@entry.published)} title={DateTime.to_iso8601(@entry.published)}>{Calendar.strftime(@entry.published, "%m 月 %d 日")}</time>
+      </div>
+      <h2>{@entry.title}</h2>
+      <div class="rr-stats">
+        {#for {key,label,n} <- stats(@entry.metadata)}
+          <span title={label}>{icon(key)} {n} {label}</span>
+        {/for}
+        <span :if={@entry.seen} class="rr-watched">{icon(:seen)} 已讀</span>
+      </div>
+    </div>
+  </a>
+  <div :if={@interactive} class="rr-actions">
+    <button phx-click="saved" phx-value-id={@entry.id} aria-pressed={to_string(@entry.saved)}
+      title={if @entry.saved, do: "移出稍後閱讀", else: "稍後閱讀"} aria-label={if @entry.saved, do: "移出稍後閱讀", else: "稍後閱讀"}>{icon(:saved)}</button>
+    <button phx-click="seen" phx-value-id={@entry.id} aria-pressed={to_string(@entry.seen)}
+      title={if @entry.seen, do: "標為未讀", else: "標為已讀"} aria-label={if @entry.seen, do: "標為未讀", else: "標為已讀"}>{icon(:seen)}</button>
+  </div>
+</article>
