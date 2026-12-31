@@ -1,1 +1,123 @@
-<Bonfire.RSS.Web.HelloLive extension="Bonfire.RSS" />
+<main id="rss-reader" class="rr">
+  {style()}
+  <div class="rr-library">
+    <h2>我的閱讀</h2>
+    <div class="rr-tabs">
+      {#for {key,symbol,name,total} <- tabs(@counts)}
+        <button class={"rr-on": @filter == key and is_nil(@selected)} phx-click="filter" phx-value-filter={key}>
+          {icon(symbol)}<span>{name}</span><small>{total}</small>
+        </button>
+      {/for}
+    </div>
+    <h2>訂閱來源 <button phx-click="panel" phx-value-panel="manage" aria-label="管理訂閱" title="管理訂閱">{icon(:gear)}</button></h2>
+    <div class="rr-sources">
+      {#for sub <- @sources}
+        <button disabled={not sub.visible or sub.platform in @hidden} class={"rr-on": @selected == sub.id} title={sub.title} phx-click="source" phx-value-id={sub.id}>
+          {icon(Bonfire.RSS.Metadata.platform(sub.url))}<span>{sub.title}</span>
+        </button>
+      {/for}
+    </div>
+    <a class="rr-connect" href="/bonfire_rss/connect">{icon(:youtube)} 連接影片平台</a>
+    <button class="rr-manage" phx-click="panel" phx-value-panel="manage">{icon(:gear)} 管理訂閱</button>
+  </div>
+  <div class="rr-pane">
+    <p :if={Phoenix.Flash.get(@flash, :rss_import)} role="status" class="rr-report">{Phoenix.Flash.get(@flash, :rss_import)}</p>
+    <header>
+      <.form for={@search_form} id="rss-search" phx-change="search" phx-submit="search">
+        {icon(:search)}
+        <input name={@search_form[:q].name} value={@search} placeholder="搜尋文章或來源" aria-label="搜尋文章或來源" type="search" phx-debounce="200" maxlength="160" />
+      </.form>
+      <button id="rss-add-toggle" class="rr-primary" phx-click="panel" phx-value-panel="add">{icon(:plus)} 新增訂閱</button>
+    </header>
+    <div :if={@panel != ""} class="rr-panel">
+      <div class="rr-between"><b>{if @panel == "add", do: "新增訂閱", else: "管理訂閱"}</b>
+        <button phx-click="panel" phx-value-panel="" aria-label="關閉">{icon(:close)}</button>
+      </div>
+      {#if @panel == "add"}
+        <p>貼上網站、RSS、YouTube 頻道或 Bluesky 個人頁網址。</p>
+        <p>{icon(:peertube)} PeerTube · /c/頻道名稱 或 /feeds/videos.xml</p>
+        <p>{icon(:vimeo)} Vimeo · vimeo.com/channels/頻道 或 vimeo.com/user數字</p>
+        <p>{icon(:loops)} Loops · https://loops.video/@loops</p>
+        <a class="rr-connect" href="/bonfire_rss/connect">{icon(:youtube)} 連接影片平台 {icon(:next)}</a>
+        <.form for={@form} id="rss-add" phx-submit="subscribe">
+          <input type="url" id="rss-url" name={@form[:url].name} value={@form[:url].value} aria-label="訂閱網址" placeholder={@example} maxlength="2048" required />
+          <button id="rss-follow" class="rr-primary" type="submit" disabled={@busy}>{if @busy, do: "讀取中…", else: "訂閱"}</button>
+        </.form>
+      {#else}
+        <div class="rr-accounts">
+          <a class="rr-connect" href="/bonfire_rss/connect">{icon(:youtube)} 連接影片平台 {icon(:next)}</a>
+          {#for {symbol,label,service,ready} <- @accounts}
+            <div :if={ready and service == "x" and service not in @hidden} class="rr-account">
+              {icon(symbol)}<div><strong>{label}</strong><small>最近 10 則追蹤動態 · API 按量計費</small></div>
+              <.form for={@form} action="/bonfire_rss/accounts/x" method="post" id="oauth-x">
+                <button type="submit" class="rr-primary">授權查看</button>
+              </.form>
+            </div>
+          {/for}
+        </div>
+        <p :if={@sources == []}>尚未訂閱任何來源。</p>
+        <p :if={@sources != []}>關閉平台會隱藏所有頻道，保留各頻道的設定、已讀與收藏。</p>
+        {#for {name,symbol,label,group} <- @groups}
+          <div class="rr-group">
+            <div class="rr-group-title">
+              {icon(symbol)} <strong>{label}</strong><small>{length(group)}</small>
+              <button class="rr-switch" role="switch" aria-label={"顯示 #{label} 平台"} aria-checked={to_string(name not in @hidden)} phx-click="platform" phx-value-name={name}><span></span></button>
+            </div>
+            {#for sub <- group}
+              <div class="rr-between rr-sub" id={"rss-sub-#{sub.id}"}>
+                <span title={sub.url}>{sub.title}</span>
+                <span :if={sub.failed}>更新失敗</span>
+                <button :if={@home_available} disabled={name in @hidden or not sub.visible} id={"rss-home-#{sub.id}"} type="button" aria-pressed={to_string(sub.home)} phx-click="home" phx-value-id={sub.id}>{if sub.home, do: "從首頁隱藏", else: "加入首頁"}</button>
+                <button id={"rss-remove-#{sub.id}"} type="button" phx-click="remove" data-confirm="取消訂閱並刪除所有已存文章？" phx-value-id={sub.id}>取消訂閱</button>
+                <button class="rr-switch" disabled={name in @hidden} role="switch" aria-label={"顯示頻道 #{sub.title}"} aria-checked={to_string(sub.visible)} phx-click="visible" phx-value-id={sub.id}><span></span></button>
+              </div>
+            {/for}
+          </div>
+        {/for}
+      {/if}
+    </div>
+    <p :if={@problem} role="alert">{@problem}</p>
+    {#if @featured != [] and @panel == ""}
+      {#case Enum.at(@featured,@slide)}
+        {#match video}
+          <section class="rr-hero" aria-label="熱門影片">
+            <div class="rr-art">
+              <img src={video.metadata["thumb"]} alt="" referrerpolicy="no-referrer" />
+            </div>
+            <div class="rr-lead">
+              <div class="rr-kicker">{icon(:trend)} 熱門影片</div>
+              <h2>{video.title}</h2>
+              <div class="rr-credits">{icon(Bonfire.RSS.Metadata.video_icon(video))} {video.source}
+                <span :if={video.metadata["views"]}>· {Bonfire.RSS.Web.CardLive.number(video.metadata["views"])} 次觀看</span>
+              </div>
+              <div class="rr-ctas">
+                <a href={video.url} target="_blank" rel="noopener noreferrer" phx-click="open" phx-value-id={video.id}>{icon(:play)} 立即觀看</a>
+                <button phx-click="saved" phx-value-id={video.id} aria-pressed={to_string(video.saved)} title={if video.saved, do: "移出稍後閱讀", else: "稍後閱讀"} aria-label={if video.saved, do: "移出稍後閱讀", else: "稍後閱讀"}>{icon(:saved)}</button>
+              </div>
+            </div>
+            <div :if={length(@featured) > 1} class="rr-carousel">
+              <span>{@slide + 1} / {length(@featured)}</span>
+              <button aria-label="上一部" phx-click="slide" phx-value-step="-1">{icon(:back)}</button>
+              <button aria-label="下一部" phx-click="slide" phx-value-step="1">{icon(:next)}</button>
+            </div>
+          </section>
+      {/case}
+    {/if}
+    <div class="rr-toolbar">
+      <h1>{heading(@filter,@selected,@sources,@counts)}</h1>
+      <button id="rr-mark" phx-click="mark" data-confirm="將目前篩選條件下的所有文章標為已讀？" disabled={not Enum.any?(@articles, &(!&1.seen))}>{icon(:check)} 全部標為已讀</button>
+      <div class="rr-toggle">
+        {#for {mode,symbol,label} <- [{"grid",:tiles,"網格檢視"},{"list",:lines,"清單檢視"}]}
+          <button phx-click="layout" phx-value-mode={mode} title={label} aria-label={label} aria-pressed={to_string(@reader_mode == mode)}>{icon(symbol)}</button>
+        {/for}
+      </div>
+    </div>
+    <div class={"rr-list","rr-grid": @reader_mode == "grid"}>
+      <p :if={@articles == []} class="rr-empty">{if @search != "", do: "找不到符合的文章", else: "這裡還沒有文章"}</p>
+      {#for entry <- @articles}
+        <Bonfire.RSS.Web.CardLive entry={entry} interactive />
+      {/for}
+    </div>
+    <button :if={@more} type="button" id="rss-more" phx-click="more">載入更多文章</button>
+  </div>
+</main>

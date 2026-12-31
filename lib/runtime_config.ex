@@ -10,7 +10,10 @@ defmodule Bonfire.RSS.RuntimeConfig do
   def config do
     import Config
 
-    # config :bonfire_rss,
-    #   modularity: :disabled
+    handler = Bonfire.Social.Feeds.LiveHandler
+
+    if Code.ensure_loaded?(handler) and function_exported?(handler, :home_mixer, 0) do
+      config :bonfire_ui_social, :home_mixer, Bonfire.RSS.Home
+    end
   end
 end
