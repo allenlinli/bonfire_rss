@@ -1,7 +1,6 @@
 defmodule Bonfire.RSS do
   use Arrows
   use Untangle
-  import Reed.Transformers
   alias Bonfire.RSS.Integration
 
   def import(feed_url, opts \\ []) do

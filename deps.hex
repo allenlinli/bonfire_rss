@@ -1,10 +1,12 @@
 faker_fork = "~> 0.19" # fake data generation
 jason = "~> 1.0"
-# surface = "~> 0.12.0" # required if there's any JS hooks or CSS components that need to be found by Surface compiler
-"~> 0.4"
-~> 0.7"
 
 req = "~> 0.6"
-reed = "~> 0.2.0"
 fast_rss = "~> 0.5.0"
 # TODO: consider https://github.com/thiagomajesk/gluttony instead of fast_rss ?
+
+saxy = "~> 1.7"
+floki = "~> 0.38"
+ecto_sql = "~> 3.15"
+oban = "~> 2.24"
+surface = "~> 0.12"
